@@ -67,7 +67,12 @@
   }
   .num { display: block; font-size: clamp(1.9rem, 7vw, 2.8rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
   .lbl { display: block; margin-top: 8px; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-  .live { display: none; margin-top: 34px; font-size: 1.2rem; font-weight: 700; }
+  .live { display: none; margin-top: 34px; font-size: clamp(1.3rem, 4vw, 1.8rem); font-weight: 800; position: relative; z-index: 2; }
+  .live small { display: block; margin-top: 6px; font-size: 1rem; font-weight: 500; color: var(--muted); }
+  #fw { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  body.party { background: #050814; color: #f2f5fb; transition: background 1.2s ease, color 1.2s ease; }
+  body.party .lead, body.party .live small { color: #b8c2d8; }
+  body.party .contact, body.party .tag, body.party h1 { position: relative; z-index: 2; }
   .contact {
     margin: 38px auto 0; max-width: 560px;
     background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px;
@@ -106,7 +111,7 @@
     <div class="unit"><span class="num" id="m">--</span><span class="lbl">Minuten</span></div>
     <div class="unit"><span class="num" id="s">--</span><span class="lbl">Sekunden</span></div>
   </div>
-  <p class="live" id="live">Wir sind online. Die Seite wird gleich neu geladen.</p>
+  <p class="live" id="live" role="status">Frohes neues Jahr!<small id="live-sub">Die neue Website wird geladen …</small></p>
 
   <div class="contact">
     <p><strong>Unfall gehabt?</strong> Rufen Sie an oder schreiben Sie per WhatsApp.</p>
@@ -117,30 +122,110 @@
   </div>
 </main>
 
+<canvas id="fw" aria-hidden="true"></canvas>
+
 <footer>© Schadenwerk Wuppertal · Inh. Stefan Schürmann · powered by <a href="https://wasteland-interactive.de" target="_blank" rel="noopener">Wasteland // Interactive</a></footer>
 
 <script>
 (function () {
-  // Start: 01.01.2027, 00:00 Uhr deutscher Zeit (MEZ, UTC+1)
+  // Start: 01.01.2027, 00:00 Uhr deutscher Zeit (MEZ, UTC+1). Der Server schaltet zur selben Zeit auf die Website um.
   var target = Date.UTC(2026, 11, 31, 23, 0, 0);
+  // Vorschau: ?feuerwerk zeigt einen 10-Sekunden-Countdown mit Feuerwerk, ohne neu zu laden
+  var preview = /[?&]feuerwerk\b/.test(location.search);
+  if (preview) target = Date.now() + 10000;
+
   var el = { d: document.getElementById("d"), h: document.getElementById("h"), m: document.getElementById("m"), s: document.getElementById("s") };
+  var timer = null;
   function pad(n) { return n < 10 ? "0" + n : String(n); }
-  function tick() {
-    var diff = Math.max(0, target - Date.now());
-    var sec = Math.floor(diff / 1000);
+
+  function show(diff) {
+    var sec = Math.ceil(diff / 1000);
     el.d.textContent = Math.floor(sec / 86400);
     el.h.textContent = pad(Math.floor(sec % 86400 / 3600));
     el.m.textContent = pad(Math.floor(sec % 3600 / 60));
     el.s.textContent = pad(sec % 60);
-    if (diff === 0) {
-      clearInterval(timer);
-      document.getElementById("countdown").style.display = "none";
-      document.getElementById("live").style.display = "block";
-      setTimeout(function () { location.reload(); }, 60000);
-    }
   }
-  var timer = setInterval(tick, 1000);
+
+  function reloadCount() { try { return +sessionStorage.getItem("sw-reload") || 0; } catch (e) { return 0; } }
+  function setReloadCount(n) { try { sessionStorage.setItem("sw-reload", String(n)); } catch (e) {} }
+
+  function launch(late) {
+    clearInterval(timer);
+    document.getElementById("countdown").style.display = "none";
+    document.getElementById("live").style.display = "block";
+    if (preview) {
+      document.getElementById("live-sub").textContent = "Vorschau: So sieht der Start um Mitternacht aus.";
+      fireworks(30000);
+      return;
+    }
+    // Länger als 10 Minuten nach dem Start und immer noch der Countdown: Start wurde verschoben.
+    // Dann kein Feuerwerk und kein Neuladen in Schleife.
+    if (late || reloadCount() >= 3) {
+      document.getElementById("live").firstChild.textContent = "Die neue Website ist in Kürze für Sie da.";
+      document.getElementById("live-sub").textContent = "Bis dahin erreichen Sie uns telefonisch oder per WhatsApp.";
+      return;
+    }
+    fireworks(14000);
+    setTimeout(function () { setReloadCount(reloadCount() + 1); location.reload(); }, 12000 + Math.random() * 4000);
+  }
+
+  function tick() {
+    var diff = target - Date.now();
+    if (diff <= 0) { show(0); launch(diff < -600000); return; }
+    show(diff);
+  }
+  timer = setInterval(tick, 250);
   tick();
+
+  // --- Feuerwerk (Canvas, ohne externe Bibliothek) ---
+  function fireworks(duration) {
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.body.classList.add("party");
+    if (reduce) return;
+    var c = document.getElementById("fw"), ctx = c.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), W, H;
+    function size() { W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    size(); window.addEventListener("resize", size);
+    var colors = ["#4d8dff", "#0161d9", "#ffffff", "#ffd166", "#ff6b6b", "#7ae582", "#c77dff"];
+    var rockets = [], sparks = [], end = Date.now() + duration, last = 0;
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function launchRocket() {
+      rockets.push({ x: rnd(W * 0.15, W * 0.85), y: H, vx: rnd(-1, 1), vy: -rnd(H * 0.011, H * 0.016) - 7, col: colors[Math.floor(Math.random() * colors.length)] });
+    }
+    function burst(x, y, col) {
+      var n = 70 + Math.floor(Math.random() * 50), alt = colors[Math.floor(Math.random() * colors.length)];
+      for (var i = 0; i < n; i++) {
+        var a = Math.PI * 2 * i / n, sp = rnd(1.5, 6.5);
+        sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(55, 95), age: 0, col: i % 3 ? col : alt });
+      }
+    }
+    function frame(t) {
+      var now = Date.now();
+      if (now < end && t - last > rnd(260, 520)) { launchRocket(); if (Math.random() < 0.35) launchRocket(); last = t; }
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      for (var i = rockets.length - 1; i >= 0; i--) {
+        var r = rockets[i];
+        r.x += r.vx; r.y += r.vy; r.vy += 0.18;
+        ctx.fillStyle = "#ffe8b0"; ctx.beginPath(); ctx.arc(r.x, r.y, 2.2, 0, 7); ctx.fill();
+        if (r.vy >= -1.5) { burst(r.x, r.y, r.col); rockets.splice(i, 1); }
+      }
+      for (var j = sparks.length - 1; j >= 0; j--) {
+        var p = sparks[j];
+        p.age++; p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.06; p.x += p.vx; p.y += p.vy;
+        var alpha = 1 - p.age / p.life;
+        if (alpha <= 0) { sparks.splice(j, 1); continue; }
+        ctx.globalAlpha = alpha; ctx.fillStyle = p.col;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (now < end || rockets.length || sparks.length) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, W, H);
+    }
+    requestAnimationFrame(frame);
+  }
 })();
 </script>
 </body>

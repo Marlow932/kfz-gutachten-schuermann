@@ -7,10 +7,17 @@
 
 services:
   website:
-    build: .
+    build:
+      context: .
+      args:
+        # auto = Countdown, ab 01.01.2027 00:00 automatisch die Website | hold = Countdown bleibt | now = Website sofort
+        GO_LIVE: ${GO_LIVE:-auto}
     image: schadenwerk-website:latest
     container_name: schadenwerk-web
     restart: unless-stopped
+    environment:
+      # Die Umschaltzeit in docker/golive/auto.conf ist in UTC angegeben
+      - TZ=UTC
     networks:
       - coolify
     read_only: true

@@ -64,3 +64,17 @@ Settings -> Pages abschalten, damit es keine doppelten Inhalte gibt.
 - gzip, Browser-Cache für Bilder/CSS/JS (7 Tage), HTML immer frisch
 - Zugriffslogs nur mit gekürzter IP-Adresse (DSGVO), Log-Rotation 3 x 10 MB, RAM-Limit 64 MB
 - Healthcheck unter `/healthz`, eigene 404-Seite
+
+## Start am 01.01.2027: Countdown und automatische Umschaltung
+
+Der Container enthält zwei Seiten: den Countdown (`coming-soon/`) und die Website. nginx entscheidet anhand der Uhrzeit, welche ausgeliefert wird (`docker/golive/*.conf`, gewählt über `GO_LIVE`):
+
+| GO_LIVE | Verhalten |
+| --- | --- |
+| `auto` (Standard) | Countdown bis 31.12.2026 23:00 UTC (= 01.01.2027 00:00 Uhr MEZ), danach automatisch die Website |
+| `hold` | Countdown bleibt (Start verschieben, z. B. wenn Impressum/Datenschutz unvollständig) |
+| `now` | Website sofort |
+
+Umstellen: `GO_LIVE=hold docker compose up -d --build` (bzw. `now`/`auto`).
+
+Beim Ablauf zeigt die Countdown-Seite ein Feuerwerk und lädt nach ca. 12–16 Sekunden neu; der Server liefert dann die Website. Der Countdown wird mit `Cache-Control: no-store` ausgeliefert, damit niemand eine alte Version im Cache behält. Vorschau des Feuerwerks: `https://schadenwerk-wuppertal.de/?feuerwerk` (10-Sekunden-Countdown, ohne Neuladen).
