@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Stefan Schürmann – Kfz-Sachverständiger — v2 "Agency" Edition
-   Powered by GSAP + ScrollTrigger + Lenis (loaded via CDN in index.html)
+   Schadenwerk Wuppertal — v2 "Agency" Edition
+   Powered by GSAP + ScrollTrigger + Lenis (self-hosted in assets/vendor/)
    ========================================================================== */
 
 (function () {
@@ -90,27 +90,6 @@
   }
   window.addEventListener("load", dismissPreloader);
   setTimeout(dismissPreloader, 3500);
-
-  /* --------------------------------------------------------------------
-     Custom cursor
-     -------------------------------------------------------------------- */
-  if (!isTouch && hasGsap) {
-    document.body.classList.add("has-cursor");
-    const dot = document.querySelector(".cursor-dot");
-    const ring = document.querySelector(".cursor-ring");
-    const dotX = gsap.quickTo(dot, "x", { duration: 0.12, ease: "power3" });
-    const dotY = gsap.quickTo(dot, "y", { duration: 0.12, ease: "power3" });
-    const ringX = gsap.quickTo(ring, "x", { duration: 0.35, ease: "power3" });
-    const ringY = gsap.quickTo(ring, "y", { duration: 0.35, ease: "power3" });
-    window.addEventListener("mousemove", (e) => {
-      dotX(e.clientX); dotY(e.clientY);
-      ringX(e.clientX); ringY(e.clientY);
-    });
-    document.querySelectorAll("a, button, .magnetic").forEach((el) => {
-      el.addEventListener("mouseenter", () => ring.classList.add("is-active"));
-      el.addEventListener("mouseleave", () => ring.classList.remove("is-active"));
-    });
-  }
 
   /* --------------------------------------------------------------------
      Magnetic buttons
@@ -467,7 +446,7 @@
         "",
         data.get("nachricht") || "",
       ].join("\n");
-      const mailto = `mailto:gutachten.wuppertal@yahoo.de?subject=${encodeURIComponent("Anfrage über Website: " + (data.get("anliegen") || "Kfz-Gutachten"))}&body=${encodeURIComponent(body)}`;
+      const mailto = `mailto:gutachten.wuppertal@yahoo.com?subject=${encodeURIComponent("Anfrage über Website: " + (data.get("anliegen") || "Kfz-Gutachten"))}&body=${encodeURIComponent(body)}`;
       window.location.href = mailto;
     };
 
@@ -477,6 +456,8 @@
       if (honeypot && honeypot.value) return;
 
       const data = new FormData(form);
+      // Solange kein Web3Forms-Schlüssel eingetragen ist: direkt per E-Mail-Programm senden
+      if (String(data.get("access_key") || "").startsWith("HIER_")) { mailtoFallback(data); return; }
       if (submitBtn) submitBtn.disabled = true;
 
       fetch("https://api.web3forms.com/submit", {
@@ -500,8 +481,7 @@
   /* --------------------------------------------------------------------
      Back to top / footer year
      -------------------------------------------------------------------- */
-  const yearEl = document.querySelector("#year");
-  if (yearEl) yearEl.textContent = new Date().getFullYear();
+  document.querySelectorAll("#year, #year2").forEach((el) => { el.textContent = new Date().getFullYear(); });
 
   document.body.classList.add("is-loading");
 })();
