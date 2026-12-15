@@ -477,6 +477,8 @@
       if (honeypot && honeypot.value) return;
 
       const data = new FormData(form);
+      // Solange kein Web3Forms-Schlüssel eingetragen ist: direkt per E-Mail-Programm senden
+      if (String(data.get("access_key") || "").startsWith("HIER_")) { mailtoFallback(data); return; }
       if (submitBtn) submitBtn.disabled = true;
 
       fetch("https://api.web3forms.com/submit", {
