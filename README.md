@@ -40,7 +40,7 @@ E-Mail-Programm des Besuchers mit vorausgefüllter Nachricht.
 **Vor dem Livegang noch nötig:**
 
 1. Auf https://web3forms.com die E-Mail-Adresse eintragen, die die Anfragen empfangen
-   soll (`gutachten.wuppertal@yahoo.de`) — kein Passwort/Account nötig, nur kurze
+   soll (`gutachten.wuppertal@yahoo.com`) — kein Passwort/Account nötig, nur kurze
    Bestätigung per E-Mail.
 2. Den zugeschickten Access Key in `index.html` eintragen, im Formularfeld:
    ```html

@@ -446,7 +446,7 @@
         "",
         data.get("nachricht") || "",
       ].join("\n");
-      const mailto = `mailto:gutachten.wuppertal@yahoo.de?subject=${encodeURIComponent("Anfrage über Website: " + (data.get("anliegen") || "Kfz-Gutachten"))}&body=${encodeURIComponent(body)}`;
+      const mailto = `mailto:gutachten.wuppertal@yahoo.com?subject=${encodeURIComponent("Anfrage über Website: " + (data.get("anliegen") || "Kfz-Gutachten"))}&body=${encodeURIComponent(body)}`;
       window.location.href = mailto;
     };
 
