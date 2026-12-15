@@ -92,27 +92,6 @@
   setTimeout(dismissPreloader, 3500);
 
   /* --------------------------------------------------------------------
-     Custom cursor
-     -------------------------------------------------------------------- */
-  if (!isTouch && hasGsap) {
-    document.body.classList.add("has-cursor");
-    const dot = document.querySelector(".cursor-dot");
-    const ring = document.querySelector(".cursor-ring");
-    const dotX = gsap.quickTo(dot, "x", { duration: 0.12, ease: "power3" });
-    const dotY = gsap.quickTo(dot, "y", { duration: 0.12, ease: "power3" });
-    const ringX = gsap.quickTo(ring, "x", { duration: 0.35, ease: "power3" });
-    const ringY = gsap.quickTo(ring, "y", { duration: 0.35, ease: "power3" });
-    window.addEventListener("mousemove", (e) => {
-      dotX(e.clientX); dotY(e.clientY);
-      ringX(e.clientX); ringY(e.clientY);
-    });
-    document.querySelectorAll("a, button, .magnetic").forEach((el) => {
-      el.addEventListener("mouseenter", () => ring.classList.add("is-active"));
-      el.addEventListener("mouseleave", () => ring.classList.remove("is-active"));
-    });
-  }
-
-  /* --------------------------------------------------------------------
      Magnetic buttons
      -------------------------------------------------------------------- */
   if (!isTouch && hasGsap && !reduceMotion) {
